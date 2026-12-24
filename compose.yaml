@@ -1,0 +1,40 @@
+services:
+  link:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: link-graph:local
+    init: true
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    ports:
+      - "${LINK_BIND_ADDRESS:-127.0.0.1}:${LINK_PORT:-8000}:8000"
+    environment:
+      LINK_APP_ENV: production
+      LINK_DATABASE_PATH: /app/data/link_graph.sqlite3
+      LINK_API_KEY: ${LINK_API_KEY:?Set LINK_API_KEY in .env before starting}
+      LINK_ALLOWED_ORIGINS: ${LINK_ALLOWED_ORIGINS:-}
+      LINK_SEED_DEMO: "false"
+      LINK_HOST: 0.0.0.0
+      LINK_PORT: 8000
+    volumes:
+      - link-data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/ready', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  link-data:
